@@ -11,6 +11,7 @@ import ReadingListPage from './pages/ReadingListPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import SpaceBookingPage from './pages/SpaceBookingPage';
+import AdminDashboard from './pages/AdminDashboard';
 
 function App() {
   return (
@@ -30,6 +31,15 @@ function App() {
           element={
             <ProtectedRoute>
               <SpaceBookingPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={['LIBRARIAN']}>
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />

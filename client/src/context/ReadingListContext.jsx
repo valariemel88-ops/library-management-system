@@ -2,41 +2,24 @@ import {
   createContext,
   useContext,
   useEffect,
-  useReducer,
+  useState,
 } from 'react';
 
 const ReadingListContext = createContext(null);
 
-function readingListReducer(state, action) {
-  switch (action.type) {
-    case 'ADD_BOOK': {
-      const alreadyExists = state.some(
-        (book) => book.id === action.payload.id,
-      );
+function getAccountKey() {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
 
-      if (alreadyExists) {
-        return state;
-      }
-
-      return [...state, action.payload];
-    }
-
-    case 'REMOVE_BOOK':
-      return state.filter(
-        (book) => book.id !== action.payload,
-      );
-
-    case 'CLEAR_LIST':
-      return [];
-
-    default:
-      return state;
+    return user?.id ? `readingList_${user.id}` : 'readingList_guest';
+  } catch {
+    return 'readingList_guest';
   }
 }
 
-function getInitialState() {
+function getInitialState(accountKey) {
   try {
-    const savedList = localStorage.getItem('readingList');
+    const savedList = localStorage.getItem(accountKey);
     return savedList ? JSON.parse(savedList) : [];
   } catch {
     return [];
@@ -44,30 +27,62 @@ function getInitialState() {
 }
 
 export function ReadingListProvider({ children }) {
-  const [readingList, dispatch] = useReducer(
-    readingListReducer,
-    undefined,
-    getInitialState,
+  const [accountKey, setAccountKey] = useState(getAccountKey);
+  const [readingList, setReadingList] = useState(
+    () => getInitialState(accountKey),
   );
 
   useEffect(() => {
+    function handleAccountChange() {
+      const newAccountKey = getAccountKey();
+
+      setAccountKey(newAccountKey);
+      setReadingList(getInitialState(newAccountKey));
+    }
+
+    window.addEventListener(
+      'readingListAccountChanged',
+      handleAccountChange,
+    );
+
+    return () => {
+      window.removeEventListener(
+        'readingListAccountChanged',
+        handleAccountChange,
+      );
+    };
+  }, []);
+
+  useEffect(() => {
     localStorage.setItem(
-      'readingList',
+      accountKey,
       JSON.stringify(readingList),
     );
-  }, [readingList]);
+  }, [accountKey, readingList]);
 
-  const addBook = (book) => {
-    dispatch({ type: 'ADD_BOOK', payload: book });
-  };
+  function addBook(book) {
+    setReadingList((previous) => {
+      const alreadyExists = previous.some(
+        (item) => item.id === book.id,
+      );
 
-  const removeBook = (bookId) => {
-    dispatch({ type: 'REMOVE_BOOK', payload: bookId });
-  };
+      if (alreadyExists) {
+        return previous;
+      }
 
-  const clearList = () => {
-    dispatch({ type: 'CLEAR_LIST' });
-  };
+      return [...previous, book];
+    });
+  }
+
+  function removeBook(bookId) {
+    setReadingList((previous) =>
+      previous.filter((book) => book.id !== bookId),
+    );
+  }
+
+  function clearList() {
+    setReadingList([]);
+  }
 
   return (
     <ReadingListContext.Provider

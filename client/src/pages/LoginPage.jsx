@@ -39,6 +39,10 @@ function LoginPage() {
       localStorage.setItem('token', response.data.accessToken);
       localStorage.setItem('user', JSON.stringify(response.data.user));
 
+      window.dispatchEvent(
+        new Event('readingListAccountChanged'),
+      );
+
       navigate('/');
     } catch (err) {
       setError(
@@ -51,46 +55,58 @@ function LoginPage() {
 
   return (
     <main className="auth-page">
-      <h1>Login</h1>
-      <p>Welcome back to My Library.</p>
+      <section className="auth-card">
+        <h1>Welcome Back</h1>
+        <p>Sign in to continue to My Library.</p>
 
-      {successMessage && (
-        <p role="status" className="success-message">
-          {successMessage}
+        {successMessage && (
+          <p role="status" className="success-message">
+            {successMessage}
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="auth-form">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="Enter your email"
+            required
+          />
+
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            name="password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="Enter your password"
+            required
+          />
+
+          {error && (
+            <p role="alert" className="error-message">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={loading}
+          >
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
+        </form>
+
+        <p>
+          Don't have an account? <Link to="/register">Register here</Link>
         </p>
-      )}
-
-      <form onSubmit={handleSubmit} className="auth-form">
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          name="email"
-          value={formData.email}
-          onChange={handleChange}
-          required
-        />
-
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          name="password"
-          value={formData.password}
-          onChange={handleChange}
-          required
-        />
-
-        {error && <p className="error-message">{error}</p>}
-
-        <button type="submit" disabled={loading}>
-          {loading ? 'Logging in...' : 'Login'}
-        </button>
-      </form>
-
-      <p>
-        Don't have an account? <Link to="/register">Register here</Link>
-      </p>
+      </section>
     </main>
   );
 }
